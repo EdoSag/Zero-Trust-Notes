@@ -6,8 +6,9 @@ import 'package:zt_assist/zt_assist.dart';
 final ztAssistProvider = Provider<ZtAssist>((ref) => ZtAssist.instance);
 
 /// Whether ZT Assist is on this phone. The editor offers "Ask ZT Assist"
-/// only then. Nothing is started to find out.
-final assistInstalledProvider = FutureProvider<bool>((ref) async {
+/// only then. Nothing is started to find out. Asked again each time an
+/// editor opens, so installing ZT Assist needs no restart of Notes.
+final assistInstalledProvider = FutureProvider.autoDispose<bool>((ref) async {
   try {
     return await ref.watch(ztAssistProvider).isInstalled();
   } on Object {
