@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.9.1+25
+version: 0.10.0+26
 
 environment:
   sdk: ^3.12.2
@@ -85,6 +85,14 @@ dependencies:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_places
       ref: v1.0.1
+  # Asks ZT Assist, the AI on the same phone, to summarize or rewrite a
+  # note. Pinned to the commit that added the package; move it to the core's
+  # tag with the next core release.
+  zt_assist:
+    git:
+      url: https://github.com/EdoSag/Zero-Trust-Core.git
+      path: packages/zt_assist
+      ref: d7c08b679c316a209b0f361ce3a76e8054ad9a03
   url_launcher: ^6.3.3
   flutter_local_notifications: ^23.0.0
   timezone: ^0.11.2
