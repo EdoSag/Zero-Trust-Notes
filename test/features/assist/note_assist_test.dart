@@ -119,6 +119,25 @@ void main() {
     await finish(tester, phone);
   });
 
+  testWidgets('ZT Assist installed later shows up in the next editor, no restart', timeout: timeout, (
+    tester,
+  ) async {
+    final assist = FakeZtAssist(state: ZtAssistAvailability.notInstalled);
+    await pumpEditor(tester, assist);
+    // Leave the editor, install ZT Assist, open an editor again.
+    await tester.pageBack();
+    await settle(tester);
+    assist.state = ZtAssistAvailability.ready;
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await settle(tester);
+    expect(find.text('Ask ZT Assist'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await settle(tester);
+    await finish(tester, phone);
+  });
+
   testWidgets('a summary is written piece by piece and added to the note', timeout: timeout, (
     tester,
   ) async {
