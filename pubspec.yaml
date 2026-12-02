@@ -72,12 +72,12 @@ dependencies:
       path: packages/zero_trust_core
       # Core 1.3.0 (use without an account). zt_sharing_ui reaches the core
       # by this commit, and pub needs both to name the core the same way.
-      ref: 85eb372e472ac4075ebfc89beebe4f19b83a409f
+      ref: 1d786ff4bf2d2d1b788c4ccaf90ea552ecc81009
   zt_sharing_ui:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_sharing_ui
-      ref: 85eb372e472ac4075ebfc89beebe4f19b83a409f
+      ref: 1d786ff4bf2d2d1b788c4ccaf90ea552ecc81009
   # On-device place reminders (N16), shared with Tasks. Android's own
   # LocationManager, no Google Play services.
   zt_places:
