@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zt_sharing_ui/zt_sharing_ui.dart';
 import 'package:zerotrust_notes/l10n/l10n.dart';
 
@@ -46,7 +47,14 @@ bool _canShare(BuildContext context, WidgetRef ref) {
   if (ref.read(sharedNotesProvider).available && ref.read(notesRepositoryProvider) != null) {
     return true;
   }
-  _snack(context, context.l10n.sharingUnavailable);
+  // Notes kept on this device only can't be shared: sharing needs an
+  // account to share with.
+  _snack(
+    context,
+    ref.read(ztLocalVaultOpenProvider)
+        ? ZtL10n.of(context).errNeedsAccount
+        : context.l10n.sharingUnavailable,
+  );
   return false;
 }
 

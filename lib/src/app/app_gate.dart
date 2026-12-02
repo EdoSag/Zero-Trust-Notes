@@ -23,15 +23,17 @@ import '../features/widgets/application/widget_launch_listener.dart';
 import '../features/widgets/domain/pending_widget_action.dart';
 import '../features/templates/templates_views.dart';
 import '../features/widgets/presentation/note_picker_page.dart';
-import 'auth_providers.dart';
 import 'package:zerotrust_notes/l10n/l10n.dart';
 import 'email_links.dart';
 
-/// Routes between the shared account screens and the notes list.
+/// The shared account gate ([ZtAccountGate]) around the notes list, plus
+/// what Notes itself does around it: widget taps, shared text, reminders.
 ///
-/// Signed out: sign in or create an account. Signed in but locked (cold
-/// start, background, auto-lock): unlock with the account password. A new
-/// recovery key is always shown, and confirmed, before the vault opens.
+/// With an account: sign in, unlock with the password, recovery key first.
+/// Without one ("Use without an account"): the notes stay on this device
+/// under a key made on the device, and unlock with the phone's screen lock
+/// or the app passcode. Signing in later offers to move them into the
+/// account.
 class AppGate extends ConsumerStatefulWidget {
   const AppGate({super.key});
 
@@ -40,10 +42,6 @@ class AppGate extends ConsumerStatefulWidget {
 }
 
 class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
-  /// Stays on the sign-in screen until it hands back a result, even though
-  /// Supabase reports the session a moment earlier.
-  late bool _signingIn = ref.read(currentUserProvider) == null;
-  UnlockResult? _awaitingRecoveryKey;
   late final WidgetLaunchListener _widgetLaunchListener;
   late final ShareIntentListener _shareIntentListener;
   StreamSubscription<String>? _reminderTaps;
@@ -98,18 +96,11 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
 
   /// Leaving the foreground deletes any in-flight export temp file and every
   /// home-screen widget preview (unless "Show details on the home screen"
-  /// is on). A key still waiting behind the recovery-key
-  /// screen is zeroed too, so coming back asks for the password; a new
-  /// recovery key can be made in Settings. Locking the open vault is the
-  /// core's job: it follows the Auto-lock setting.
+  /// is on). Zeroing a key still waiting behind the recovery-key screen and
+  /// locking the open vault are the core's job.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
-      final pending = _awaitingRecoveryKey;
-      if (pending != null) {
-        pending.dek.fillRange(0, pending.dek.length, 0);
-        setState(() => _awaitingRecoveryKey = null);
-      }
       ref.read(exportTempFileRegistryProvider).deleteAll();
       unawaited(const HomeWidgetSyncService().clearUnlessAllowed());
     }
@@ -122,81 +113,28 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
     }
   }
 
-  void _onUnlocked(UnlockResult result) {
-    if (result.newRecoveryKey != null) {
-      setState(() {
-        _signingIn = false;
-        _awaitingRecoveryKey = result;
-      });
-      return;
-    }
-    setState(() => _signingIn = false);
-    ref.read(vaultControllerProvider.notifier).unlock(result.dek, legacyDek: result.legacyDek);
+  /// The account signed out: none of its note text stays on the home
+  /// screen, and its reminders shouldn't fire on this phone.
+  void _onSignedOut() {
+    unawaited(const HomeWidgetSyncService().clearAllPlaintext());
+    unawaited(ref.read(reminderSchedulerProvider).cancelAll().catchError((Object _) {}));
+    unawaited(ref.read(placeRemindersProvider).clear().catchError((Object _) {}));
   }
-
-  void _forgotPassword() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => ZtForgotPasswordScreen(redirectTo: EmailLinks.passwordReset)));
 
   @override
   Widget build(BuildContext context) {
     ref.listen(vaultControllerProvider, (_, next) {
       if (next is VaultLocked) {
-        // Don't leave an editor or settings page open over a locked vault.
-        Navigator.of(context).popUntil((route) => route.isFirst);
         // Writing previews (and acting on widget taps) is _NotesHome's job.
         unawaited(const HomeWidgetSyncService().clearUnlessAllowed());
       }
     });
-    ref.listen(currentUserProvider, (_, user) {
-      if (user == null) {
-        ref.read(vaultControllerProvider.notifier).lock();
-        // Signed out: no note text stays on the home screen.
-        unawaited(const HomeWidgetSyncService().clearAllPlaintext());
-        // Signed out: this account's reminders shouldn't fire on this phone.
-        unawaited(ref.read(reminderSchedulerProvider).cancelAll().catchError((Object _) {}));
-        unawaited(ref.read(placeRemindersProvider).clear().catchError((Object _) {}));
-        setState(() => _signingIn = true);
-      }
-    });
-
-    final pending = _awaitingRecoveryKey;
-    if (pending != null) {
-      return ZtRecoveryKeyScreen(
-        recoveryKey: pending.newRecoveryKey!,
-        onDone: () {
-          setState(() => _awaitingRecoveryKey = null);
-          ref
-              .read(vaultControllerProvider.notifier)
-              .unlock(pending.dek, legacyDek: pending.legacyDek);
-        },
-      );
-    }
-
-    if (ref.watch(passwordRecoveryProvider)) {
-      return ZtResetPasswordScreen(
-        onUnlocked: (result) {
-          ref.read(passwordRecoveryProvider.notifier).done();
-          _onUnlocked(result);
-        },
-      );
-    }
-
-    final user = ref.watch(currentUserProvider);
-    if (user == null || _signingIn) {
-      return ZtSignInScreen(emailRedirectTo: EmailLinks.confirmed, onUnlocked: _onUnlocked, onForgotPassword: _forgotPassword);
-    }
-
-    if (ref.watch(vaultControllerProvider) is VaultLocked) {
-      return ZtUnlockScreen(
-        email: user.email,
-        onUnlocked: _onUnlocked,
-        onSignOut: () => ref.read(accountServiceProvider).signOut(),
-        onForgotPassword: _forgotPassword,
-      );
-    }
-
-    return const _NotesHome();
+    return ZtAccountGate(
+      emailRedirectTo: EmailLinks.confirmed,
+      passwordResetRedirectTo: EmailLinks.passwordReset,
+      onSignedOut: _onSignedOut,
+      home: (_) => const _NotesHome(),
+    );
   }
 }
 
@@ -389,7 +327,9 @@ class _NotesHomeState extends ConsumerState<_NotesHome> {
       return;
     }
     final note = latest.reduce((a, b) => b.updatedAt.isAfter(a.updatedAt) ? b : a);
-    unawaited(Navigator.of(context).push(MaterialPageRoute(builder: (_) => NoteEditorPage(note: note))));
+    unawaited(
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => NoteEditorPage(note: note))),
+    );
   }
 
   /// Performs the navigation a widget tap asked for, once the notes are
@@ -402,8 +342,9 @@ class _NotesHomeState extends ConsumerState<_NotesHome> {
     if (action == null) return;
     // Shared notes arrive a moment after the account's own: a note that
     // isn't here yet may be one of them, so keep the tap until they are in.
-    if (action case OpenNote(:final noteId)
-        when !ref.read(allNotesLoadedProvider) && !notes.any((n) => n.id == noteId)) {
+    if (action case OpenNote(
+      :final noteId,
+    ) when !ref.read(allNotesLoadedProvider) && !notes.any((n) => n.id == noteId)) {
       return;
     }
     ref.read(pendingWidgetActionProvider.notifier).clear();
