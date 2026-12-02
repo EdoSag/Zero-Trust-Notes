@@ -32,6 +32,11 @@ List<Override> notesTestOverrides({
   ztSyncBackendProvider.overrideWithValue(server),
   ztDeviceIdStoreProvider.overrideWithValue(InMemoryDeviceIdStore()..id = deviceId),
   ztPreferencesStoreProvider.overrideWithValue(InMemoryPreferencesStore()),
+  // The key store of a device with no screen lock: "Use without an
+  // account" works, and its key lasts as long as these overrides do.
+  ztLocalVaultProvider.overrideWithValue(
+    LocalVault(keyStore: InMemoryLocalVaultKeyStore(), params: const KdfParams(iterations: 1000)),
+  ),
   ztLocalStoreProvider.overrideWith((ref) async {
     final appKey = ref.watch(
       vaultControllerProvider.select((v) => v is VaultUnlocked ? v.appKey : null),

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show User, AuthState;
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/main.dart';
-import 'package:zerotrust_notes/src/app/auth_providers.dart';
 import 'package:zerotrust_notes/src/features/legacy_import/presentation/legacy_import.dart';
 
 import 'support/fake_account_backend.dart';
@@ -14,34 +12,17 @@ import 'support/notes_overrides.dart';
 const email = 'edo@example.com';
 const password = 'correct horse battery';
 
-class FakeUser extends Notifier<User?> {
-  @override
-  User? build() => null;
-
-  void set(String? email) => state = email == null
-      ? null
-      : User(
-          id: email,
-          appMetadata: const {},
-          userMetadata: const {},
-          aud: 'authenticated',
-          createdAt: '2026-10-14T00:00:00Z',
-          email: email,
-        );
-}
-
-final fakeUserProvider = NotifierProvider<FakeUser, User?>(FakeUser.new);
-
 void main() {
   late ProviderContainer container;
+  late FakeSyncBackend server;
+  late FakeAccountBackend backend;
 
   setUp(() {
-    late FakeAccountBackend backend;
+    server = FakeSyncBackend();
+    backend = FakeAccountBackend();
     container = ProviderContainer(
       overrides: [
-        ...notesTestOverrides(server: FakeSyncBackend(), deviceId: 'test-device'),
-        authStateChangesProvider.overrideWith((ref) => const Stream<AuthState>.empty()),
-        currentUserProvider.overrideWith((ref) => ref.watch(fakeUserProvider)),
+        ...notesTestOverrides(server: server, deviceId: 'test-device'),
         accountServiceProvider.overrideWith(
           (ref) => AccountService(
             backend,
@@ -51,9 +32,6 @@ void main() {
         ),
         legacySourcesProvider.overrideWithValue((userId) => const []),
       ],
-    );
-    backend = FakeAccountBackend(
-      onUserChanged: (email) => container.read(fakeUserProvider.notifier).set(email),
     );
   });
 
@@ -74,9 +52,11 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const ZeroTrustNotesApp()),
     );
-    await tester.pump(); // Strings load.
+    await settle(tester); // Strings load; the gate reads the device.
     expect(find.text('Zero-Trust Notes'), findsOneWidget);
 
+    await tester.tap(find.text('Sign in or create an account'));
+    await tester.pump();
     await tester.tap(find.text('Create a Zero-Trust account'));
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextFormField, 'Email'), email);
@@ -124,7 +104,9 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const ZeroTrustNotesApp()),
     );
-    await tester.pump(); // Strings load.
+    await settle(tester); // Strings load; the gate reads the device.
+    await tester.tap(find.text('Sign in or create an account'));
+    await tester.pump();
     await tester.tap(find.text('Create a Zero-Trust account'));
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextFormField, 'Email'), email);
@@ -155,7 +137,9 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const ZeroTrustNotesApp()),
     );
-    await tester.pump(); // Strings load.
+    await settle(tester); // Strings load; the gate reads the device.
+    await tester.tap(find.text('Sign in or create an account'));
+    await tester.pump();
     await tester.tap(find.text('Create a Zero-Trust account'));
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextFormField, 'Email'), email);
@@ -194,13 +178,13 @@ void main() {
     expect(find.text('Zero-Trust Notes is locked'), findsOneWidget);
   });
 
-  testWidgets('auto-lock with the editor open returns to the lock screen cleanly', (
-    tester,
-  ) async {
+  testWidgets('auto-lock with the editor open returns to the lock screen cleanly', (tester) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const ZeroTrustNotesApp()),
     );
-    await tester.pump(); // Strings load.
+    await settle(tester); // Strings load; the gate reads the device.
+    await tester.tap(find.text('Sign in or create an account'));
+    await tester.pump();
     await tester.tap(find.text('Create a Zero-Trust account'));
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextFormField, 'Email'), email);
@@ -227,5 +211,50 @@ void main() {
     expect(find.byKey(const Key('note_title_field')), findsNothing);
     expect(find.text('Zero-Trust Notes is locked'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10)); // Riverpod's retry timer
+  });
+
+  testWidgets('use without an account: notes open and are saved with no sign-in and no server', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const ZeroTrustNotesApp()),
+    );
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Use without an account'));
+    await settle(tester);
+
+    expect(find.text('No notes yet. Tap + to create one.'), findsOneWidget);
+    expect(find.text('On this device only'), findsOneWidget);
+    expect((container.read(vaultControllerProvider) as VaultUnlocked).local, isTrue);
+    expect(backend.currentUserId, isNull);
+    expect(backend.authPasswords, isEmpty);
+
+    await tester.tap(find.byTooltip('Create new note'));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('note_title_field')), 'Written offline');
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('Written offline'), findsOneWidget);
+    expect(server.rows, isEmpty, reason: 'nothing leaves the device');
+    expect(container.read(ztSyncControllerProvider).error, isNull);
+
+    // Locking returns to the local unlock; with no screen lock and no
+    // passcode it opens again by itself.
+    container.read(vaultControllerProvider.notifier).lock();
+    await settle(tester);
+    expect((container.read(vaultControllerProvider) as VaultUnlocked).local, isTrue);
+
+    // Settings show the local rows, not the account's.
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await settle(tester);
+    await tester.tap(find.text('Settings'));
+    await settle(tester);
+    expect(find.text('Sign in to back up and sync'), findsOneWidget);
+    expect(find.text('Sign out'), findsNothing);
+
+    // Nothing locks this vault by itself (no screen lock, no passcode), so
+    // stop the idle timer before the test ends.
+    await tester.runAsync(() => container.read(ztAutoLockProvider.notifier).set(null));
+    await tester.pump(const Duration(seconds: 10));
   });
 }

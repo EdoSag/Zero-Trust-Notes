@@ -1,18 +1,26 @@
+import 'dart:async';
+
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 /// In-memory Supabase Auth + `profiles`, reporting sign-in changes through
-/// [onUserChanged] the way Supabase's auth stream would.
-class FakeAccountBackend implements AccountBackend {
-  FakeAccountBackend({required this.onUserChanged});
+/// [sessionEvents] (and [onUserChanged]) the way Supabase's auth stream
+/// would.
+class FakeAccountBackend implements AccountBackend, AccountSessionEvents {
+  FakeAccountBackend({this.onUserChanged});
 
-  final void Function(String? email) onUserChanged;
+  final void Function(String? email)? onUserChanged;
+  final _events = StreamController<AccountSessionEvent>.broadcast();
+
+  @override
+  Stream<AccountSessionEvent> get sessionEvents => _events.stream;
   final Map<String, String> authPasswords = {};
   final Map<String, ProfileRecord> profiles = {};
   String? _user;
 
   void _setUser(String? email) {
     _user = email;
-    onUserChanged(email);
+    onUserChanged?.call(email);
+    _events.add(email == null ? AccountSessionEvent.signedOut : AccountSessionEvent.signedIn);
   }
 
   @override

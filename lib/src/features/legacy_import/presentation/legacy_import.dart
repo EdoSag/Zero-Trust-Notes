@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
-import '../../../app/auth_providers.dart';
 import '../../notes/application/notes_providers.dart';
 import '../legacy_notes_importer.dart';
 import '../legacy_snapshot_codec.dart';
@@ -27,8 +26,12 @@ final legacyImporterProvider = Provider<LegacyNotesImporter?>((ref) {
           AsyncData(:final value) => value,
           _ => null,
         };
-  final userId = ref.watch(currentUserProvider)?.id;
-  if (store == null || engine == null || userId == null) return null;
+  // Notes from before the update belong to an account; notes kept on this
+  // device only (no account) have none to bring in.
+  final userId = ref.watch(ztVaultOwnerProvider);
+  if (store == null || engine == null || userId == null || userId == ztLocalOwnerId) {
+    return null;
+  }
   return LegacyNotesImporter.forUser(
     userId,
     sources: ref.watch(legacySourcesProvider)(userId),
@@ -64,18 +67,19 @@ class _LegacyImportBannerState extends ConsumerState<LegacyImportBanner> {
     if (!pending || _hidden) return const SizedBox.shrink();
     return MaterialBanner(
       leading: const Icon(Icons.move_down_outlined),
-      content: Text(
-        context.l10n.legacyBanner,
-      ),
+      content: Text(context.l10n.legacyBanner),
       actions: [
-        TextButton(onPressed: () => setState(() => _hidden = true), child: Text(context.l10n.later)),
+        TextButton(
+          onPressed: () => setState(() => _hidden = true),
+          child: Text(context.l10n.later),
+        ),
         FilledButton(
           onPressed: () async {
             final count = await showLegacyImportDialog(context);
             if (count == null || !context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(context.l10n.importedNotes(count))),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(context.l10n.importedNotes(count))));
           },
           child: Text(context.l10n.import),
         ),
@@ -120,10 +124,7 @@ class _LegacyImportDialogState extends ConsumerState<_LegacyImportDialog> {
       if (mounted) setState(() => _error = context.l10n.legacyWrongPass);
     } on SnapshotIntegrityException {
       if (mounted) {
-        setState(
-          () =>
-              _error = context.l10n.legacyIntegrity,
-        );
+        setState(() => _error = context.l10n.legacyIntegrity);
       }
     } catch (_) {
       if (mounted) {
@@ -142,9 +143,7 @@ class _LegacyImportDialogState extends ConsumerState<_LegacyImportDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            context.l10n.legacyExplain,
-          ),
+          Text(context.l10n.legacyExplain),
           const SizedBox(height: 16),
           TextField(
             controller: _passphrase,

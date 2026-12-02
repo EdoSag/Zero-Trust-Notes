@@ -15,7 +15,8 @@ final noteLockAuthenticatorProvider = Provider<NoteLockAuthenticator>(
 );
 
 /// The phone's fingerprint, face or screen lock (PIN, pattern, password).
-/// On a phone with no screen lock at all, the account password instead.
+/// On a phone with no screen lock at all, the account password instead
+/// (the app passcode, for notes kept on this device with no account).
 class DeviceNoteLockAuthenticator implements NoteLockAuthenticator {
   const DeviceNoteLockAuthenticator();
 
@@ -48,6 +49,23 @@ class DeviceNoteLockAuthenticator implements NoteLockAuthenticator {
       }
     }
     if (!context.mounted) return false;
+    // Notes kept on this device only have no account password: the app
+    // passcode stands in, and with neither there is nothing to ask.
+    if (ref.read(ztLocalVaultOpenProvider)) {
+      try {
+        final proof = await ztConfirmLocalIdentity(
+          context,
+          ref,
+          title: context.l10n.openLockedNote,
+          message: reason,
+          action: ZtL10n.of(context).unlock,
+        );
+        proof?.dek.fillRange(0, proof.dek.length, 0);
+        return proof != null;
+      } on Object {
+        return false;
+      }
+    }
     return confirmWithAccountPassword(context, ref);
   }
 }
@@ -55,10 +73,7 @@ class DeviceNoteLockAuthenticator implements NoteLockAuthenticator {
 /// Asks for the account password and checks it (offline too, against the
 /// keys kept on this phone).
 Future<bool> confirmWithAccountPassword(BuildContext context, WidgetRef ref) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (_) => const _PasswordDialog(),
-  );
+  final ok = await showDialog<bool>(context: context, builder: (_) => const _PasswordDialog());
   return ok ?? false;
 }
 
@@ -109,9 +124,7 @@ class _PasswordDialogState extends ConsumerState<_PasswordDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            context.l10n.noScreenLock,
-          ),
+          Text(context.l10n.noScreenLock),
           const SizedBox(height: 12),
           TextField(
             controller: _controller,
