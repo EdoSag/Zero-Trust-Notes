@@ -1628,8 +1628,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/zero_trust_core"
-      ref: dcdbb502722010da3e8f00657163f183853d6f60
-      resolved-ref: dcdbb502722010da3e8f00657163f183853d6f60
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30
+      resolved-ref: c1aafc081be6947a727c91726ad5e03f25193e30
       url: "https://github.com/EdoSag/Zero-Trust-Core.git"
     source: git
     version: "1.3.0"
@@ -1637,17 +1637,17 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/zt_assist"
-      ref: d7c08b679c316a209b0f361ce3a76e8054ad9a03
-      resolved-ref: d7c08b679c316a209b0f361ce3a76e8054ad9a03
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30
+      resolved-ref: c1aafc081be6947a727c91726ad5e03f25193e30
       url: "https://github.com/EdoSag/Zero-Trust-Core.git"
     source: git
-    version: "0.1.0"
+    version: "0.2.0"
   zt_crypto:
     dependency: transitive
     description:
       path: "packages/zt_crypto"
-      ref: dcdbb502722010da3e8f00657163f183853d6f60
-      resolved-ref: dcdbb502722010da3e8f00657163f183853d6f60
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30
+      resolved-ref: c1aafc081be6947a727c91726ad5e03f25193e30
       url: "https://github.com/EdoSag/Zero-Trust-Core.git"
     source: git
     version: "0.3.2"
@@ -1655,8 +1655,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/zt_places"
-      ref: dcdbb502722010da3e8f00657163f183853d6f60
-      resolved-ref: dcdbb502722010da3e8f00657163f183853d6f60
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30
+      resolved-ref: c1aafc081be6947a727c91726ad5e03f25193e30
       url: "https://github.com/EdoSag/Zero-Trust-Core.git"
     source: git
     version: "0.1.1"
@@ -1664,17 +1664,17 @@ packages:
     dependency: "direct dev"
     description:
       path: "packages/zt_release_checks"
-      ref: "v1.0.1"
-      resolved-ref: a27adea1a4a36959fc7bdbf10dc903fcd1f30b45
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30
+      resolved-ref: c1aafc081be6947a727c91726ad5e03f25193e30
       url: "https://github.com/EdoSag/Zero-Trust-Core.git"
     source: git
-    version: "0.1.0"
+    version: "0.2.0"
   zt_sharing_ui:
     dependency: "direct main"
     description:
       path: "packages/zt_sharing_ui"
-      ref: dcdbb502722010da3e8f00657163f183853d6f60
-      resolved-ref: dcdbb502722010da3e8f00657163f183853d6f60
+      ref: c1aafc081be6947a727c91726ad5e03f25193e30
+      resolved-ref: c1aafc081be6947a727c91726ad5e03f25193e30
       url: "https://github.com/EdoSag/Zero-Trust-Core.git"
     source: git
     version: "0.1.0"
