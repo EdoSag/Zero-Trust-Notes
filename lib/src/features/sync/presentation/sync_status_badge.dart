@@ -4,12 +4,20 @@ import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/l10n/l10n.dart';
 
 /// Live sync status, announced to screen readers as it changes. Tapping it
-/// syncs now. Settings shows the longer `ZtSyncStatusTile`.
+/// syncs now. Settings shows the longer `ZtSyncStatusTile`. Without an
+/// account it says the notes are on this device only.
 class SyncStatusBadge extends ConsumerWidget {
   const SyncStatusBadge({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Notes kept on this device only: there is nothing to sync.
+    if (ref.watch(ztLocalVaultOpenProvider)) {
+      return Chip(
+        avatar: const Icon(Icons.phonelink_lock_outlined, size: 18),
+        label: Text(ZtL10n.of(context).onThisDeviceOnly),
+      );
+    }
     final status = ref.watch(ztSyncControllerProvider);
     final (label, icon, color) = switch (status) {
       SyncStatus(isSyncing: true) => (context.l10n.syncing, Icons.sync, null),

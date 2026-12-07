@@ -14,6 +14,12 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false">
+        <!-- Keeps this app out of screenshots, screen recordings and the
+             recent-apps preview until the person allows screenshots in
+             Settings > Security (zero_trust_core ZtScreenGuard). -->
+        <meta-data
+            android:name="bz.zerotrust.core.SCREEN_GUARD"
+            android:value="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -14,14 +14,26 @@ void main() {
     );
   });
 
-  testWidgets('cold start with no session shows the sign-in screen', (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [ztAppConfigProvider.overrideWithValue(notesAppConfig)],
-      child: const ZeroTrustNotesApp(),
-    ));
+  testWidgets('cold start with no session offers both ways in', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ztAppConfigProvider.overrideWithValue(notesAppConfig),
+          ztPreferencesStoreProvider.overrideWithValue(InMemoryPreferencesStore()),
+          ztLocalVaultProvider.overrideWithValue(
+            LocalVault(
+              keyStore: InMemoryLocalVaultKeyStore(),
+              params: const KdfParams(iterations: 1000),
+            ),
+          ),
+        ],
+        child: const ZeroTrustNotesApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in'), findsWidgets);
+    expect(find.text('Use without an account'), findsOneWidget);
+    expect(find.text('Sign in or create an account'), findsOneWidget);
     expect(find.text('Zero-Trust Notes'), findsOneWidget);
   });
 }
