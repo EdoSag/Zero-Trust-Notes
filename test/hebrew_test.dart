@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/l10n/l10n.dart';
 import 'package:zerotrust_notes/src/features/notes/application/notes_providers.dart';
@@ -15,7 +16,6 @@ import 'package:zerotrust_notes/src/features/notes/presentation/note_actions.dar
 import 'package:zerotrust_notes/src/features/notes/presentation/notes_list_page.dart';
 
 import 'features/notes/notes_list_page_test.dart' show finish, settle;
-import 'support/fake_sync_backend.dart';
 import 'support/notes_device.dart';
 
 void main() {

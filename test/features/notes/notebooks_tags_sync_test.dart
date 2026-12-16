@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zerotrust_notes/src/features/notebooks/application/notebooks_controller.dart';
 import 'package:zerotrust_notes/src/features/notebooks/data/notebooks_repository.dart';
 import 'package:zerotrust_notes/src/features/tags/application/tags_controller.dart';
 import 'package:zerotrust_notes/src/features/tags/data/tags_repository.dart';
 
-import '../../support/fake_sync_backend.dart';
 import '../../support/notes_device.dart';
 
 extension on Device {

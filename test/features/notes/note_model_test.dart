@@ -5,8 +5,9 @@ import 'package:zerotrust_notes/src/features/notes/domain/checklist_item.dart';
 import 'package:zerotrust_notes/src/features/notes/domain/note.dart';
 import 'package:zerotrust_notes/src/features/notes/domain/note_color.dart';
 import 'package:zerotrust_notes/src/features/notes/domain/notes_filter.dart';
-import 'package:zerotrust_notes/src/features/reminders/reminder_scheduler.dart';
+import 'package:zerotrust_notes/src/features/reminders/note_reminders.dart';
 import 'package:zerotrust_notes/src/features/tags/domain/tag.dart';
+import 'package:zt_reminders/zt_reminders.dart';
 
 Note note(
   String id, {
@@ -184,6 +185,50 @@ void main() {
       expect(ScheduledReminder.notificationIdFor('x'), inInclusiveRange(0, 0x7fffffff));
       final reminder = ScheduledReminder(noteId: 'n1', at: DateTime.utc(2027), title: 't');
       expect(ScheduledReminder.noteIdFromPayload(reminder.payload), 'n1');
+    });
+
+    test('ids and the channel id are the ones phones already hold', () {
+      // FNV-1a values Notes set before it moved to zt_reminders.
+      expect(ScheduledReminder.notificationIdFor('abc'), 440920331);
+      expect(
+        ScheduledReminder.notificationIdFor('5b0e3c1a-8d2f-4f7e-9a61-2c4d8e0b7f13'),
+        826583893,
+      );
+      final reminder = ScheduledReminder(noteId: 'abc', at: DateTime.utc(2027), title: '  ');
+      final handed = reminder.toReminder();
+      expect(handed.id, 440920331);
+      expect(handed.channel.id, 'note_reminders');
+      expect(handed.channel.importance, Importance.high);
+      expect(handed.channel.visibility, NotificationVisibility.private);
+      expect(handed.title, 'Reminder');
+      expect(handed.body, 'Note reminder');
+      expect(handed.payload, reminder.payload);
+      expect(handed.exact, isTrue);
+    });
+
+    test('the phone holds exactly the wanted reminders, and a tap opens the note', () async {
+      final phone = ZtMemoryNotifications();
+      final reminders = ZtReminders(platform: phone, deviceZone: () async => 'UTC');
+      final at = DateTime.now().toUtc().add(const Duration(days: 1));
+      await syncNoteReminders(reminders, [
+        ScheduledReminder(noteId: 'a', at: at, title: 'Call'),
+        ScheduledReminder(noteId: 'b', at: at, title: 'Shop'),
+      ]);
+      expect(phone.scheduled.keys, unorderedEquals([ztReminderId('a'), ztReminderId('b')]));
+
+      await syncNoteReminders(reminders, [ScheduledReminder(noteId: 'b', at: at, title: 'Shop')]);
+      expect(phone.scheduled.keys, [ztReminderId('b')]);
+
+      final taps = <String>[];
+      final sub = noteReminderTaps(reminders).listen(taps.add);
+      await Future<void>.delayed(Duration.zero);
+      phone.tap(ZtReminderTap(payload: phone.scheduled.values.single.payload));
+      await Future<void>.delayed(Duration.zero);
+      expect(taps, ['b']);
+      await sub.cancel();
+
+      await reminders.cancelAll();
+      expect(phone.scheduled, isEmpty);
     });
   });
 }

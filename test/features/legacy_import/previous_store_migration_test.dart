@@ -1,14 +1,13 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/src/core/crypto/payload_cipher_service.dart';
 import 'package:zerotrust_notes/src/core/db/local_note_vault.dart';
 import 'package:zerotrust_notes/src/core/errors/vault_exceptions.dart';
 import 'package:zerotrust_notes/src/features/legacy_import/legacy_notes_importer.dart';
 import 'package:zerotrust_notes/src/features/legacy_import/previous_store_migration.dart';
-
-import '../../support/fake_sync_backend.dart';
 
 /// `notes_v2.sqlite`, in memory: opens only with the key it was made with.
 class FakePreviousFile implements PreviousNotesStoreFile {

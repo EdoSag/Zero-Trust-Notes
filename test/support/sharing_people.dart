@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/src/features/notebooks/application/notebooks_controller.dart';
 import 'package:zerotrust_notes/src/features/notebooks/domain/notebook.dart';
@@ -7,15 +8,13 @@ import 'package:zerotrust_notes/src/features/notes/application/notes_providers.d
 import 'package:zerotrust_notes/src/features/notes/domain/note.dart';
 import 'package:zerotrust_notes/src/features/sharing/shared_notebooks.dart';
 
-import 'fake_account_backend.dart';
-import 'fake_sync_backend.dart';
 import 'notes_device.dart';
 
 const alice = '00000000-0000-4000-8000-00000000000a';
 const bob = '00000000-0000-4000-8000-00000000000b';
 
 class FakeUserAccount extends AccountService {
-  FakeUserAccount(this.id) : super(FakeAccountBackend(onUserChanged: (_) {}));
+  FakeUserAccount(this.id) : super(FakeAccountBackendWithEvents(onUserChanged: (_) {}));
   final String id;
   @override
   String? get currentUserId => id;

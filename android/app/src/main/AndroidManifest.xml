@@ -54,7 +54,7 @@
                  native link handling in MainActivity), not Flutter's router: AppGate has no
                  route for them. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
-            <!-- Password-reset emails: https://zerotrust.bz/auth/notes/?code=… (see EmailLinks). -->
+            <!-- Password-reset emails: https://zerotrust.bz/auth/notes/?code=… (see ZtEmailLinks in Core). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

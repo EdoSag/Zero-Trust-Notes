@@ -1,13 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/src/core/crypto/payload_cipher_service.dart';
 import 'package:zerotrust_notes/src/core/db/local_note_vault.dart';
 import 'package:zerotrust_notes/src/features/legacy_import/legacy_notes_importer.dart';
 import 'package:zerotrust_notes/src/features/notes/domain/note.dart';
-
-import '../../support/fake_sync_backend.dart';
 
 class FakeSource implements LegacyNotesSource {
   FakeSource(this.notes, {this.passphrase = 'old passphrase', this.present = true});
