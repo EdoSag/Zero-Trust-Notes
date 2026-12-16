@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/src/features/notes/domain/note.dart';
 
-import '../../support/fake_sync_backend.dart';
 import '../../support/notes_device.dart';
 
 void main() {

@@ -2,12 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/src/features/notes/application/notes_providers.dart';
 import 'package:zerotrust_notes/src/features/notes/data/notes_repository.dart';
 import 'package:zerotrust_notes/src/features/sync/application/conflict_copies.dart';
 
-import 'fake_sync_backend.dart';
 import 'notes_overrides.dart';
 
 /// The shared server as one device reaches it: unreachable while [online]

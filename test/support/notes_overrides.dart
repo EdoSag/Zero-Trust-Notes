@@ -6,8 +6,9 @@ import 'package:zerotrust_notes/src/core/db/local_note_vault.dart';
 import 'package:zerotrust_notes/src/features/legacy_import/previous_store_migration.dart';
 import 'package:zerotrust_notes/src/features/notes/application/notes_providers.dart';
 import 'package:zerotrust_notes/src/features/places/place_providers.dart';
-import 'package:zerotrust_notes/src/features/reminders/reminder_scheduler.dart';
+import 'package:zerotrust_notes/src/features/reminders/note_reminders.dart';
 import 'package:zt_places/zt_places.dart';
+import 'package:zt_reminders/zt_reminders.dart';
 
 /// No earlier Notes store on this "device".
 class NoPreviousStore implements PreviousNotesStoreFile {
@@ -47,7 +48,11 @@ List<Override> notesTestOverrides({
     return store;
   }),
   previousNotesStoreFileProvider.overrideWithValue(previousStore ?? NoPreviousStore()),
-  reminderSchedulerProvider.overrideWithValue(NoopReminderScheduler()),
+  // Read it back with `container.read(noteRemindersProvider)`; the phone
+  // is in memory.
+  noteRemindersProvider.overrideWithValue(
+    ZtReminders(platform: ZtMemoryNotifications(), deviceZone: () async => 'UTC'),
+  ),
   // Read it back with `container.read(placeRemindersPlatformProvider)`.
   placeRemindersPlatformProvider.overrideWithValue(
     ZtPlaceRemindersFake(location: const ZtLatLng(32.0853, 34.7818)),

@@ -13,7 +13,7 @@ import '../features/notes/domain/note.dart';
 import '../features/notes/presentation/note_editor_page.dart';
 import '../features/notes/presentation/notes_list_page.dart';
 import '../features/places/place_providers.dart';
-import '../features/reminders/reminder_scheduler.dart';
+import '../features/reminders/note_reminders.dart';
 import '../features/sharing/note_sharing.dart';
 import '../features/sharing/share_intent_listener.dart';
 import '../features/widgets/application/checklist_widget_ticks.dart';
@@ -24,7 +24,6 @@ import '../features/widgets/domain/pending_widget_action.dart';
 import '../features/templates/templates_views.dart';
 import '../features/widgets/presentation/note_picker_page.dart';
 import 'package:zerotrust_notes/l10n/l10n.dart';
-import 'email_links.dart';
 
 /// The shared account gate ([ZtAccountGate]) around the notes list, plus
 /// what Notes itself does around it: widget taps, shared text, reminders.
@@ -61,13 +60,10 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
     // Images sent from an earlier session are no longer needed.
     unawaited(ref.read(outgoingShareFilesProvider).clear());
     // A tapped reminder opens its note, after unlock if needed.
-    _reminderTaps = ref
-        .read(reminderSchedulerProvider)
-        .taps
-        .listen(
-          (noteId) => ref.read(pendingWidgetActionProvider.notifier).set(OpenNote(noteId)),
-          onError: (Object _) {},
-        );
+    _reminderTaps = noteReminderTaps(ref.read(noteRemindersProvider)).listen(
+      (noteId) => ref.read(pendingWidgetActionProvider.notifier).set(OpenNote(noteId)),
+      onError: (Object _) {},
+    );
     // Place reminders: a tap opens the note; one that went off (or was
     // marked done) is dropped from its note once the notes are open.
     final places = ref.read(placeRemindersProvider);
@@ -117,7 +113,7 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
   /// screen, and its reminders shouldn't fire on this phone.
   void _onSignedOut() {
     unawaited(const HomeWidgetSyncService().clearAllPlaintext());
-    unawaited(ref.read(reminderSchedulerProvider).cancelAll().catchError((Object _) {}));
+    unawaited(ref.read(noteRemindersProvider).cancelAll().catchError((Object _) {}));
     unawaited(ref.read(placeRemindersProvider).clear().catchError((Object _) {}));
   }
 
@@ -130,27 +126,12 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
       }
     });
     return ZtAccountGate(
-      emailRedirectTo: EmailLinks.confirmed,
-      passwordResetRedirectTo: EmailLinks.passwordReset,
+      emailRedirectTo: ZtEmailLinks.confirmed,
+      passwordResetRedirectTo: ZtEmailLinks.passwordResetFor('notes'),
       onSignedOut: _onSignedOut,
       home: (_) => const _NotesHome(),
     );
   }
-}
-
-/// Counts any touch as activity for auto-lock. Goes in
-/// `MaterialApp.builder`, above the navigator, so touches on pushed screens
-/// (an editor, Settings) count too and the app doesn't lock mid-edit.
-class AutoLockActivity extends ConsumerWidget {
-  const AutoLockActivity({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Listener(
-    onPointerDown: (_) => ref.read(vaultControllerProvider.notifier).touch(),
-    child: child,
-  );
 }
 
 /// The notes list once the local store is open (and earlier notes moved into
@@ -194,10 +175,10 @@ class _NotesHomeState extends ConsumerState<_NotesHome> {
       final notes = next.value;
       if (notes == null) return;
       unawaited(
-        ref
-            .read(reminderSchedulerProvider)
-            .sync(ScheduledReminder.fromNotes(notes, DateTime.now()))
-            .catchError((Object _) {}),
+        syncNoteReminders(
+          ref.read(noteRemindersProvider),
+          ScheduledReminder.fromNotes(notes, DateTime.now()),
+        ).catchError((Object _) {}),
       );
       _syncPlaceReminders(notes);
       _clearFiredPlaceReminders();
@@ -387,27 +368,10 @@ class _NotesHomeState extends ConsumerState<_NotesHome> {
 
   @override
   Widget build(BuildContext context) {
-    return switch (ref.watch(notesStoreProvider)) {
-      AsyncData() => const NotesListPage(),
-      AsyncError(:final error) when error is! VaultIsLocked => Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(context.l10n.cantOpenNotes),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => ref.invalidate(notesStoreProvider),
-                  child: Text(context.l10n.tryAgain),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
-    };
+    return ZtOpeningHome(
+      opening: notesStoreProvider,
+      errorText: (context, _) => context.l10n.cantOpenNotes,
+      home: (_) => const NotesListPage(),
+    );
   }
 }

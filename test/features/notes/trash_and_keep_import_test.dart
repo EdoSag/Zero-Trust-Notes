@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/src/features/keep_import/keep_importer.dart';
 import 'package:zerotrust_notes/src/features/keep_import/keep_takeout_parser.dart';
@@ -10,7 +11,6 @@ import 'package:zerotrust_notes/src/features/notes/data/notes_repository.dart';
 import 'package:zerotrust_notes/src/features/notes/domain/note_color.dart';
 import 'package:zerotrust_notes/src/features/tags/application/tags_controller.dart';
 
-import '../../support/fake_sync_backend.dart';
 import '../../support/notes_device.dart';
 
 List<int> keepJson(Map<String, Object?> json) => utf8.encode(jsonEncode(json));

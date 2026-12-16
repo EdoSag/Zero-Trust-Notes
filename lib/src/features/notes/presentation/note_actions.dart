@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
-import '../../reminders/reminder_scheduler.dart';
+import '../../reminders/note_reminders.dart';
 import '../../sharing/note_sharing.dart';
 import '../application/note_lock.dart';
 import '../application/notes_providers.dart';
@@ -311,7 +311,9 @@ Future<ReminderChoice?> showReminderPicker(
 
   final granted = await ref
       .read(vaultControllerProvider.notifier)
-      .whileShowingSystemUi(() => ref.read(reminderSchedulerProvider).requestPermission());
+      .whileShowingSystemUi(
+        () => ref.read(noteRemindersProvider).requestPermission(exactAlarms: true),
+      );
   if (!granted && context.mounted) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(

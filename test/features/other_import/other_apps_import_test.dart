@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/src/features/export/application/markdown_folder_export.dart';
 import 'package:zerotrust_notes/src/features/notebooks/application/notebooks_controller.dart';
@@ -15,7 +16,6 @@ import 'package:zerotrust_notes/src/features/other_import/other_apps_parser.dart
 import 'package:zerotrust_notes/src/features/other_import/standard_notes_parser.dart';
 import 'package:zerotrust_notes/src/features/tags/application/tags_controller.dart';
 
-import '../../support/fake_sync_backend.dart';
 import '../../support/notes_device.dart';
 
 List<int> _utf8(String s) => utf8.encode(s);

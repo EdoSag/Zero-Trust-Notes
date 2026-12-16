@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/main.dart';
 import 'package:zerotrust_notes/src/features/legacy_import/presentation/legacy_import.dart';
 
-import 'support/fake_account_backend.dart';
-import 'support/fake_sync_backend.dart';
 import 'support/notes_overrides.dart';
 
 const email = 'edo@example.com';
@@ -15,11 +14,11 @@ const password = 'correct horse battery';
 void main() {
   late ProviderContainer container;
   late FakeSyncBackend server;
-  late FakeAccountBackend backend;
+  late FakeAccountBackendWithEvents backend;
 
   setUp(() {
     server = FakeSyncBackend();
-    backend = FakeAccountBackend();
+    backend = FakeAccountBackendWithEvents();
     container = ProviderContainer(
       overrides: [
         ...notesTestOverrides(server: server, deviceId: 'test-device'),
@@ -88,6 +87,10 @@ void main() {
     await tester.tap(find.byTooltip('Open navigation menu'));
     await settle(tester);
     await tester.tap(find.text('Settings'));
+    await settle(tester);
+    // Notes' exports and imports are on the shared Backup page.
+    await tester.scrollUntilVisible(find.text('Backup, import and export'), 200);
+    await tester.tap(find.text('Backup, import and export'));
     await settle(tester);
     await tester.scrollUntilVisible(find.text('Export all notes'), 200);
     expect(find.text('Export all notes'), findsOneWidget);

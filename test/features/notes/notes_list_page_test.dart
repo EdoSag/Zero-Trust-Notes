@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/l10n/l10n.dart';
 import 'package:zerotrust_notes/src/features/keep_import/keep_import_flow.dart';
@@ -13,7 +14,6 @@ import 'package:zerotrust_notes/src/features/notes/application/notes_providers.d
 import 'package:zerotrust_notes/src/features/notes/domain/checklist_item.dart';
 import 'package:zerotrust_notes/src/features/notes/presentation/notes_list_page.dart';
 
-import '../../support/fake_sync_backend.dart';
 import '../../support/notes_device.dart';
 
 void main() {

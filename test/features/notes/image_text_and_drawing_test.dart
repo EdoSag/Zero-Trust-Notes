@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_notes/l10n/l10n.dart';
 import 'package:zerotrust_notes/src/features/drawing/drawing.dart';
@@ -16,7 +17,6 @@ import 'package:zerotrust_notes/src/features/handwriting/handwriting_reader.dart
 import 'package:zerotrust_notes/src/features/notes/domain/note.dart';
 import 'package:zerotrust_notes/src/features/notes/presentation/note_editor_page.dart';
 
-import '../../support/fake_sync_backend.dart';
 import '../../support/notes_device.dart';
 import 'note_editor_images_test.dart' show FakePicker, pixel;
 import 'notes_list_page_test.dart' show finish, settle;
