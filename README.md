@@ -1,5 +1,7 @@
 # Zero-Trust Notes
 
+![Zero-Trust Notes](fastlane/metadata/android/en-US/images/featureGraphic.png)
+
 End-to-end encrypted notes: ideas, checklists, drawings, voice notes and
 files that only you can read. On the phone it is called **ZT Notes**; in
 stores and on release pages, **Zero-Trust Notes**. Same account, settings
@@ -183,6 +185,14 @@ to `main` publishes it to Cloudflare Pages when the repository has the
   [zerotrust.bz/security](https://zerotrust.bz/security/).
 - [Privacy policy](https://zerotrust.bz/privacy/) and
   [terms](https://zerotrust.bz/terms/).
+
+## Support the project
+
+The Zero-Trust apps are free and open source, built by one developer. If they're
+useful to you, you can sponsor the work on
+[GitHub Sponsors](https://github.com/sponsors/EdoSag), once or every month.
+Sponsoring is a thank-you, not a purchase: it doesn't unlock features or change
+your account. More on [zerotrust.bz/support](https://zerotrust.bz/support/#sponsor).
 
 ## License
 
