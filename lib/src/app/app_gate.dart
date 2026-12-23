@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_keyboard_pick/zt_keyboard_pick.dart';
 import 'package:zt_places/zt_places.dart';
 
 import '../features/export/application/export_temp_file_registry.dart';
-import '../features/keyboard_insert/keyboard_pick_listener.dart';
-import '../features/keyboard_insert/pick_for_keyboard_page.dart';
+import '../features/keyboard_insert/note_pick.dart';
 import '../features/notes/application/notes_providers.dart';
 import '../features/notes/domain/note.dart';
 import '../features/notes/presentation/note_editor_page.dart';
@@ -55,8 +55,9 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
     // Text and images shared from other apps open as a new note.
     _shareIntentListener = ShareIntentListener(ref);
     unawaited(_shareIntentListener.start());
-    // ZT Keyboard's "Insert from ZT apps" key: pick a line of a note to type.
-    unawaited(KeyboardPickListener(ref).start());
+    // ZT Keyboard's "Insert from ZT apps" key: pick a line of a note to type,
+    // once the vault is unlocked.
+    unawaited(_listenForKeyboardPick());
     // Images sent from an earlier session are no longer needed.
     unawaited(ref.read(outgoingShareFilesProvider).clear());
     // A tapped reminder opens its note, after unlock if needed.
@@ -88,6 +89,15 @@ class _AppGateState extends ConsumerState<AppGate> with WidgetsBindingObserver {
     _shareIntentListener.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// When ZT Keyboard opened this screen for a pick, the pick page opens
+  /// once the vault is unlocked. The Android side (`ZtKeyboardPick.onCreate`
+  /// in MainActivity) has already checked that the asking app is signed with
+  /// this app's own key; anyone else gets no request here.
+  Future<void> _listenForKeyboardPick() async {
+    if (await ZtKeyboardPick.instance.request() == null || !mounted) return;
+    ref.read(pendingWidgetActionProvider.notifier).set(const PickTextForKeyboard());
   }
 
   /// Leaving the foreground deletes any in-flight export temp file and every
@@ -353,9 +363,7 @@ class _NotesHomeState extends ConsumerState<_NotesHome> {
             context,
           ).push(MaterialPageRoute(builder: (_) => NoteEditorPage(shared: content)));
         case PickTextForKeyboard():
-          Navigator.of(context)
-              .push<String>(MaterialPageRoute(builder: (_) => const PickForKeyboardPage()))
-              .then(KeyboardPickListener.finish);
+          unawaited(takeNotesKeyboardPick(context));
         case ConfigureNoteWidget(:final appWidgetId, :final checklist):
           Navigator.of(context).push(
             MaterialPageRoute(

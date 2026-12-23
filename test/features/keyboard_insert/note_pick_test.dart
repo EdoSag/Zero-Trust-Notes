@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_trust_core/zero_trust_core.dart' show ZtLanguages, ZtTheme;
 import 'package:zerotrust_notes/l10n/l10n.dart';
-import 'package:zerotrust_notes/src/features/keyboard_insert/keyboard_pick_listener.dart';
-import 'package:zerotrust_notes/src/features/keyboard_insert/pick_for_keyboard_page.dart';
+import 'package:zerotrust_notes/src/features/keyboard_insert/note_pick.dart';
 import 'package:zerotrust_notes/src/features/notes/application/notes_providers.dart';
 import 'package:zerotrust_notes/src/features/notes/domain/checklist_item.dart';
 import 'package:zerotrust_notes/src/features/notes/domain/note.dart';
+import 'package:zt_keyboard_pick/testing.dart';
+import 'package:zt_keyboard_pick/zt_keyboard_pick.dart';
 
 Note note(
   String id,
@@ -103,9 +103,10 @@ void main() {
               body: Center(
                 child: TextButton(
                   onPressed: () async {
-                    picked = await Navigator.of(
+                    final answer = await Navigator.of(
                       context,
-                    ).push<String>(MaterialPageRoute(builder: (_) => const PickForKeyboardPage()));
+                    ).push<ZtPickAnswer>(MaterialPageRoute(builder: (_) => const NotesPickPage()));
+                    picked = answer?.text;
                   },
                   child: const Text('open'),
                 ),
@@ -163,16 +164,92 @@ void main() {
     expect(picked(), 'Wi-Fi\nHome\nPassword: tulip-42\nguest: daisy-7');
   });
 
-  testWidgets('the picked text goes back over the text_pick channel', (tester) async {
-    const channel = MethodChannel('dev.sagron.zerotrustnotes/text_pick');
-    final calls = <MethodCall>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
-      calls.add(call);
-      return call.method == 'isPick' ? true : null;
-    });
-    await KeyboardPickListener.finish('hello');
-    expect(calls.single.method, 'finish');
-    expect(calls.single.arguments, {'text': 'hello'});
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+  /// Notes as AppGate opens the pick once unlocked: `takeNotesKeyboardPick`
+  /// over [picks], in place of the real way to the asking app.
+  Future<bool? Function()> take(
+    WidgetTester tester,
+    FakeZtKeyboardPick picks, {
+    AsyncValue<List<Note>>? list,
+  }) async {
+    bool? taken;
+    final previous = ZtKeyboardPick.instance;
+    ZtKeyboardPick.instance = picks;
+    addTearDown(() => ZtKeyboardPick.instance = previous);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [notesListProvider.overrideWithValue(list ?? AsyncData(notes))],
+        child: MaterialApp(
+          theme: ZtTheme.light(),
+          localizationsDelegates: const [AppL10n.delegate, ...ZtLanguages.delegates],
+          supportedLocales: ZtLanguages.supported,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () async => taken = await takeNotesKeyboardPick(context),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    return () => taken;
+  }
+
+  testWidgets('a pick hands only the tapped line back to the asking app', (tester) async {
+    final picks = FakeZtKeyboardPick(pending: const ZtPickRequest());
+    final taken = await take(tester, picks);
+    expect(find.text('Insert into ZT Keyboard'), findsOneWidget);
+    await tester.tap(find.text('Wi-Fi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('guest: daisy-7'));
+    await tester.pumpAndSettle();
+    expect(taken(), isTrue);
+    expect(picks.answers, [const ZtPickAnswer('guest: daisy-7')]);
+    expect(find.text('Insert into ZT Keyboard'), findsNothing);
+  });
+
+  testWidgets('a note with one line still opens its sheet', (tester) async {
+    final picks = FakeZtKeyboardPick(pending: const ZtPickRequest());
+    await take(tester, picks);
+    // "Gate code 4411" has no title: listed as untitled, one line to type.
+    await tester.tap(find.text('(untitled)'));
+    await tester.pumpAndSettle();
+    expect(picks.answers, isEmpty);
+    expect(find.text('Whole note'), findsNothing);
+    // The row shows the line too; the sheet's copy is the last one.
+    expect(find.text('Gate code 4411'), findsNWidgets(2));
+    await tester.tap(find.text('Gate code 4411').last);
+    await tester.pumpAndSettle();
+    expect(picks.answers, [const ZtPickAnswer('Gate code 4411')]);
+  });
+
+  testWidgets('going back answers nothing', (tester) async {
+    final picks = FakeZtKeyboardPick(pending: const ZtPickRequest());
+    final taken = await take(tester, picks);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(taken(), isTrue);
+    expect(picks.answers, [null]);
+  });
+
+  testWidgets('no pick page without a request', (tester) async {
+    final picks = FakeZtKeyboardPick();
+    final taken = await take(tester, picks);
+    expect(taken(), isFalse);
+    expect(find.text('Insert into ZT Keyboard'), findsNothing);
+    expect(picks.answers, isEmpty);
+  });
+
+  testWidgets('notes that cannot be read say so, and offer nothing', (tester) async {
+    final picks = FakeZtKeyboardPick(pending: const ZtPickRequest());
+    await take(tester, picks, list: AsyncError<List<Note>>(StateError('disk'), StackTrace.empty));
+    expect(find.textContaining('disk'), findsOneWidget);
+    expect(find.text('Wi-Fi'), findsNothing);
   });
 }

@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.speech.SpeechRecognizer
 import dev.sagron.zerotrustnotes.widgets.ChecklistTicks
+import dev.sagron.zt_keyboard_pick.ZtKeyboardPick
 import es.antonborri.home_widget.HomeWidgetPlugin
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -33,16 +34,13 @@ class MainActivity : FlutterFragmentActivity() {
     /** Hands shares from [ShareReceiverActivity] to Dart (see ShareIntentListener). */
     private var shareChannel: MethodChannel? = null
 
-    /** ZT Keyboard is waiting for the user to pick a text here (see [TextPick]). */
-    private var pickingText = false
-
     override fun onCreate(savedInstanceState: Bundle?) {
         if (intent?.action != ACTION_SHARED) SharedIntake.clearLeftovers(applicationContext)
         super.onCreate(savedInstanceState)
-        if (TextPick.isPick(intent)) {
-            // Only another Zero-Trust app may ask; anyone else gets nothing.
-            if (TextPick.callerAllowed(this)) pickingText = true else TextPick.answer(this, null)
-        }
+        // ZT Keyboard's "Insert from ZT apps" key (Core's zt_keyboard_pick): only another
+        // Zero-Trust app, signed with this app's key, may ask; anyone else is answered
+        // nothing and the screen closes. The Dart side reads the request once unlocked.
+        ZtKeyboardPick.onCreate(this)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -90,23 +88,6 @@ class MainActivity : FlutterFragmentActivity() {
         }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "dev.sagron.zerotrustnotes/text_pick",
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "isPick" -> result.success(pickingText)
-                "finish" -> {
-                    // Answers only the screen the keyboard itself opened.
-                    if (pickingText) {
-                        pickingText = false
-                        TextPick.answer(this, call.argument<String>("text"))
-                    }
-                    result.success(null)
-                }
-                else -> result.notImplemented()
-            }
-        }
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
             "dev.sagron.zerotrustnotes/speech",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -134,7 +115,7 @@ class MainActivity : FlutterFragmentActivity() {
         // initiallyLaunchedFromHomeWidgetConfigure() reads getIntent().
         // A pick request is only honoured when it opens its own screen (onCreate), where
         // Android tells who is asking.
-        if (TextPick.isPick(intent)) return
+        if (ZtKeyboardPick.isPick(intent)) return
         setIntent(intent)
         super.onNewIntent(intent)
 

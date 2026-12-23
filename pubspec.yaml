@@ -70,28 +70,37 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zero_trust_core
-      # Core 1.4.0. zt_sharing_ui reaches the core by this commit, and pub
-      # needs both to name the core the same way.
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      # Core Dev at the release D pilot commit, not a release (v1.4.0 is the
+      # latest tag). zt_sharing_ui and zt_keyboard_pick reach the core by this
+      # commit, and pub needs them all to name the core the same way.
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D pilot (not a release)
   zt_sharing_ui:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_sharing_ui
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D pilot (not a release)
+  # ZT Keyboard's "Insert from ZT apps" key: who may ask, the request and
+  # answer, and the pick page Notes fills with its notes. Same commit as
+  # zero_trust_core.
+  zt_keyboard_pick:
+    git:
+      url: https://github.com/EdoSag/Zero-Trust-Core.git
+      path: packages/zt_keyboard_pick
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D pilot (not a release)
   # On-device place reminders (N16), shared with Tasks. Android's own
   # LocationManager, no Google Play services.
   zt_places:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_places
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D pilot (not a release)
   # Asks ZT Assist, the AI on the same phone, to summarize or rewrite a
   # note. Same commit as zero_trust_core.
   zt_assist:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_assist
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D pilot (not a release)
   url_launcher: ^6.3.3
   # Note reminders (the phone's time zone, the channel, permission and the
   # sync against pending reminders). Same commit as zero_trust_core.
@@ -99,7 +108,7 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_reminders
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D pilot (not a release)
   file_picker: ^13.3.2
   image_picker: ^1.2.4
   speech_to_text: ^7.5.0
@@ -116,14 +125,14 @@ dev_dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_release_checks
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D pilot (not a release)
   # Reads Notes' items the way other apps do (format test). Same commit as
   # zero_trust_core.
   zt_suite_items:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_suite_items
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev, release D pilot (not a release)
   flutter_test:
     sdk: flutter
   integration_test:
